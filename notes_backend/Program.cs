@@ -1,34 +1,54 @@
+using NotesBackend.Repositories;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services
+// OpenAPI/Swagger
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddOpenApiDocument();
+builder.Services.AddOpenApiDocument(settings =>
+{
+    settings.Title = "Notes API";
+    settings.Version = "v1";
+    settings.Description = "Simple CRUD API for managing notes.";
+});
 
-// Add CORS
+// Controllers
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Keep default model state error responses with details
+    });
+
+// CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
         policy.SetIsOriginAllowed(_ => true)
-              .AllowCredentials()
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
+
+// Dependency Injection: In-memory repository (can be swapped later)
+builder.Services.AddSingleton<INoteRepository, InMemoryNoteRepository>();
 
 var app = builder.Build();
 
 // Use CORS
 app.UseCors("AllowAll");
 
-// Configure OpenAPI/Swagger
+// Swagger UI
 app.UseOpenApi();
 app.UseSwaggerUi(config =>
 {
     config.Path = "/docs";
 });
 
+// Routing and endpoints
+app.MapControllers();
+
 // Health check endpoint
-app.MapGet("/", () => new { message = "Healthy" });
+app.MapGet("/", () => Results.Json(new { message = "Healthy" }));
 
 app.Run();
